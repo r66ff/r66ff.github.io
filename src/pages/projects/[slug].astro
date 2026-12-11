@@ -4,6 +4,7 @@ import type { CollectionEntry } from 'astro:content'
 import BaseLayout from '../../layouts/BaseLayout.astro'
 import Header from '../../components/Header.astro'
 import ProjectCard from '../../components/ProjectCard.astro'
+import ProjectDemoLink from '../../components/ProjectDemoLink.astro'
 import Footer from '../../components/Footer.astro'
 
 const base = import.meta.env.BASE_URL
@@ -35,6 +36,8 @@ const resolveDemoUrl = (value: string) => {
   }
   return `${base}${value}`
 }
+const demoHref = project.data.demo ? resolveDemoUrl(project.data.demo) : null
+const showCarouselDemoLinks = Boolean(project.data.carouselHeading && demoHref)
 
 // Get related projects based on shared tags
 const allProjects = await getCollection('projects')
@@ -105,18 +108,8 @@ const relatedProjects = allProjects
 
         <!-- Project links -->
         <div class="pt-2 flex flex-wrap gap-4">
-          {project.data.demo && (
-            <a
-              href={resolveDemoUrl(project.data.demo)}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="btn-primary inline-flex items-center px-6 py-3 bg-primary-500 hover:bg-primary-400 font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-300 visited:text-gray-100 focus:text-gray-100 active:text-gray-100"
-            >
-              <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
-              </svg>
-              {demoLabel}
-            </a>
+          {demoHref && (
+            <ProjectDemoLink href={demoHref} label={demoLabel} />
           )}
           {project.data.video && (
             <a
@@ -151,7 +144,12 @@ const relatedProjects = allProjects
       <div class="container mx-auto px-4">
         <div class="max-w-4xl mx-auto">
           {project.data.carousel && project.data.carousel.length > 0 && (
-            <section class="mb-12 mt-6" aria-label="Project screenshots" data-carousel>
+            <section class="mb-12 mt-6" aria-labelledby={project.data.carouselHeading ? 'carousel-heading' : undefined} aria-label={project.data.carouselHeading ? undefined : 'Project screenshots'} data-carousel>
+              {project.data.carouselHeading && (
+                <h2 id="carousel-heading" class="project-content-h2">
+                  {project.data.carouselHeading}
+                </h2>
+              )}
               <div class="relative">
                 <div class="relative overflow-hidden rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 carousel-track" data-carousel-track>
                   {project.data.carousel.map((item, idx) => (
@@ -205,6 +203,11 @@ const relatedProjects = allProjects
                   </button>
                 </div>
               </div>
+              {showCarouselDemoLinks && demoHref && (
+                <div class="mt-8">
+                  <ProjectDemoLink href={demoHref} label={demoLabel} />
+                </div>
+              )}
             </section>
           )}
 
@@ -212,6 +215,12 @@ const relatedProjects = allProjects
           <div class="prose prose-lg dark:prose-invert max-w-none mb-12">
             <Content />
           </div>
+
+          {showCarouselDemoLinks && demoHref && (
+            <div class="mb-12">
+              <ProjectDemoLink href={demoHref} label={demoLabel} />
+            </div>
+          )}
         </div>
 
         <!-- Related projects -->
@@ -345,6 +354,7 @@ const relatedProjects = allProjects
     @apply text-link dark:text-primary-400 hover:text-link-hover dark:hover:text-primary-300 hover:underline;
   }
   
+  .project-content-h2,
   .prose :global(h2) {
     @apply text-3xl mt-8 mb-4 text-gray-900 dark:text-gray-100;
   }
@@ -391,5 +401,31 @@ const relatedProjects = allProjects
   
   .prose :global(img) {
     @apply rounded-lg shadow-md;
+  }
+
+  .prose :global(table) {
+    @apply w-full border-collapse mt-6 mb-4 text-base leading-relaxed;
+    table-layout: fixed;
+  }
+
+  .prose :global(thead) {
+    @apply border-b-2 border-gray-300 dark:border-gray-600;
+  }
+
+  .prose :global(th) {
+    @apply border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 px-4 py-3 text-left font-semibold text-gray-900 dark:text-gray-100 align-top;
+  }
+
+  .prose :global(td) {
+    @apply border border-gray-300 dark:border-gray-600 px-4 py-3 text-gray-700 dark:text-gray-300 align-top;
+  }
+
+  .prose :global(tbody tr:nth-child(even) td) {
+    @apply bg-gray-50 dark:bg-gray-800/40;
+  }
+
+  .prose :global(th:first-child),
+  .prose :global(td:first-child) {
+    @apply w-[26%] sm:w-[22%];
   }
 </style>

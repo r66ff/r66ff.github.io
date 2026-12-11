@@ -204,7 +204,7 @@ git push origin main
 
 - **Homepage**: `https://r66ff.github.io/`
 - **Projects**: `https://r66ff.github.io/projects/[project-name]/`
-- **Resume**: `https://r66ff.github.io/img/antonina-serdyukova-resume-2026.pdf`
+- **Resume**: `https://r66ff.github.io/img/antonina-serdyukova-resume-2026-12.pdf`
 
 ## Success Criteria
 

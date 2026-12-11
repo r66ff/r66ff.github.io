@@ -18,6 +18,7 @@ const projectsCollection = defineCollection({
       image: z.string(),
       caption: z.string().optional()
     })).optional(),
+    carouselHeading: z.string().optional(),
     icon: z.string().optional()
   })
 })

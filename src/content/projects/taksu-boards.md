@@ -1,15 +1,16 @@
 ---
 title: "Taksu Boards"
-description: "Innovative surfboard brand built on a custom web platform that transforms surfboard selection into a guided, educational design experience with direct-to-consumer sales."
-tags: ["Next.js", "JavaScript"]
+description: "Product concept, visual design, and engineering of Taksu Boards: a Next.js 16 headless-commerce platform (~115k lines of TypeScript/React, ~310 Vitest suites) that turns custom longboard selection into a guided, educational design experience with direct-to-consumer sales."
+tags: ["Next.js", "JavaScript", "React", "Strapi"]
 date: 2026-01-01
 featured: true
-# demo: "https://www.taksuboards.com/"
-# demoLabel: "See Website"
+demo: "https://taksuboards.com/"
+demoLabel: "See the Website"
+carouselHeading: "Visual Design"
 image: "/img/logo-taksu-boards.svg"
 carousel:
   - image: "/img/taksu/1-home-top.png"
-    caption: "Home page hero introducing the brand."
+    caption: "Visual design direction shaped in Figma. Home page hero introducing the brand."
   - image: "/img/taksu/2-home-scroll.png"
     caption: "Mission statement revealed through scroll-based highlight."
   - image: "/img/taksu/3-1-home-sections.png"
@@ -52,6 +53,10 @@ icon: |
   </svg>
 ---
 
+## Technical Summary
+
+**A production Next.js 16 headless-commerce site** (~115k LOC, 300+ tests) with Strapi 5, encrypted BFF auth, Redis rate limiting, Cloudinary/PostHog integrations, and an agent-assisted dev workflow governed by domain rules, CI security gates, and Render + Cloudflare deployment.
+
 ## Project Overview
 
 Taksu Boards is a longboard-focused surfboard brand and a **custom web platform** designed to help surfers make **informed, intentional board choices**.
@@ -78,124 +83,105 @@ Before technical development, the project went through an extended **research an
 
 This foundational work was necessary to ensure that the phisical product reflected real, validated shape design logic, rather than abstract configuration options.
 
-## Current Status
+## TaksuBoards.com: Technical Overview
 
-The project is not public yet and is currently in **active content production**, with the platform itself fully implemented and stable.
+Custom surfboard e-commerce and configurator for [taksuboards.com](https://taksuboards.com). 
 
-What’s done:
-- Complete application architecture and APIs
-- User flows: board shaping and configuration, order creation, cart and checkout, promo and referral validation, rewards calculation, user accounts, and order history
-- CMS models, business logic, and third-party integrations
-- Performance, security, and validation layers
+Full-stack product work at roughly 115k lines of TypeScript/React, ~310 Vitest suites, and a headless CMS–driven marketing + checkout experience.
 
-What’s in progress:
-- Final photography and video
-- Educational content explaining shape trade-offs
-- Marketing and launch materials
+### Stack
 
-The platform is held back until the educational content is as clear, accurate, and intentional as the system behind it.
+| Layer | Choices |
+|--------|---------|
+| Frontend | **Next.js 16** (App Router, Turbopack dev), React 19, TypeScript, **Tailwind 4**, ShadCN / Radix UI |
+| Validation & forms | **Zod** (server authority + inferred types), React Hook Form |
+| State | **Zustand** (auth, checkout, board builder) plus a unified **cookie + localStorage** layer with cross-tab sync |
+| CMS & API | **Strapi 5** (content, users, orders, promos, rewards); Strapi never called directly from the browser |
+| Infra-adjacent | **ioredis** (rate limits, alert dedup), **jsonwebtoken**, **DOMPurify** |
 
-## My Role
+### Architecture
 
-I own the **entire digital product**:
+#### Headless CMS + BFF.
 
-- **Product definition & UX flows**
-- **Brand identity and design system**
-- **Frontend architecture (Next.js, TypeScript)**
-- **Backend APIs, CMS modeling, and business logic**
-- **Performance optimization, security, and deployment**
+Marketing and product pages come from Strapi dynamic zones, rendered through catch-all routing (`[...slug]`) with ISR (`revalidate: 60`), `generateStaticParams`, and React `cache()` so metadata and page data dedupe per request.
 
-Surfboard 3D design and physical shaping and glassing are handled by my collaborators.
+#### API routes as the security boundary.
 
-## Architecture & Tech Stack
+Route handlers validate with Zod, apply rate limits, and call Strapi with server-only API tokens. The client talks only to `/api/*` for auth, orders, promos, referrals, and webhooks.
 
-### Frontend
-- **Next.js** with server/client components
-- **TypeScript + Zod** for runtime data validation
-- **Zustand** for long-lived, multi-step state (suggestions, boards, orders, users)
-- Global loading and transitions via **Suspense boundaries**
+#### Progressive checkout state.
 
-### Backend & APIs
-- **Next.js route handlers** for all mutations
-- Validation-first API design with consistent error handling
-- **JWT authentication** with cookie-backed sessions
-- Optional **Redis-based rate limiting** for API protection
+Keys like `taksu_suggestions`, `taksu_board`, `taksu_order`, and `taksu_customer` persist across the multi-step configurator. **Zustand** coordinates cart, promos, and session-sensitive UI.
 
-### CMS & Business Logic
-- **Strapi 5** as the system of record for:
-  - Content and educational materials
-  - Base models and board features
-  - Orders, rewards, referrals, promos
-- Business logic isolated into reusable helpers (pricing, rewards, specs)
+#### Content blocks.
 
-## Implemented User Flows
+Reusable block components (hero, base models, features, products, artists, stock boards) map Strapi components to typed React, keeping CMS editors and frontend contracts aligned.
 
-**All flows are fully implemented**, including validation, persistence, and error handling:
+### User flows
 
-- **Guided board design**
-  - Goal-based suggestions
-  - Base model recommendations
-  - Feature combinations with cumulative effects
-  - Customization → cart → checkout
-  - Side-by-side board comparison
+#### Order building (custom board)
 
-- **Cart & checkout**
-  - Mixed carts (custom boards + products)
-  - Context-aware recommendations
-  - Promo validation by order type
-  - Guest checkout with optional account linking
+1. **Guide / suggestions** — Strapi-driven questionnaire with conditional branching (e.g. skills flow). Answers become scored `points` and drive “For you” overlays on base models and features.
+2. **Base model → features → final touches** — Selections live in `taksu_board`. Nav “Your selection” reflects progress.
+3. **Cart** — Board snapshots move to `taksu_order`. Users can edit (rewind builder) or remove lines.
+4. **Checkout** — `CustomerForm` handles shipping, optional account creation, promo/referral/rewards (order-type aware: board / product / mixed), and reCAPTCHA on submit.
+5. **Persist** — `POST /api/orders` or product/stock-board routes create Strapi records, `userSuggestionsData` serializes the suggestion snapshot for fulfillment context.
+6. **Account** — Confirmation snapshots, pending-email flows, and live order history (board + product orders).
 
-- **Accounts & orders**
-  - Separate board and product pipelines
-  - Order history with discounts and rewards
-  - Persistent accounts with referrals and reward balances
+#### Account functionality
 
-- **Rewards & referrals**
-  - Eligibility validation
-  - Reward accrual on paid orders
-  - Reward application with leftover handling
-  - Server-side recalculation on cart changes
+- Register / login / forgot / reset / email confirm via httpOnly session cookies (encrypted), avoiding client-stored JWTs.
+- Profile edit, reward balance and application at checkout, referral validation, order lookup for guests.
+- Auth store clears checkout state on logout or session expiry to avoid stale carts.
 
-## Media & Performance
+### Security
 
-The platform includes an **optimized Cloudinary pipeline**:
+- **Defense in depth:** Zod on the server, mirrored client sanitization, field profiles in `input-security`, rich HTML only through sanitized components.
+- **Session model:** AES-256-GCM–encrypted cookies, Strapi JWT verification, separate registration tokens for guest-to-user linking.
+- **Abuse controls:** reCAPTCHA on high-risk forms, Redis-backed rate limiting (in-memory fallback), login attempt tracking where configured.
+- **Headers & supply chain:** Global security headers in `next.config`, deliberate CSP tradeoffs for YouTube/reCAPTCHA, `package.json` overrides for known transitive CVEs, scripts for secret scanning and `npm audit`.
+- **Ops hygiene:** Health endpoint for Render, strict mode checks Strapi + Redis without leaking secrets in responses.
 
-- Strapi uploads trigger **eager transformations**
-- Responsive variants generated ahead of time
-- Blur placeholders and explicit sizing
-- Delivery in modern formats (WebP / AVIF)
+### Deployment
 
-Results:
-- Reduced Cloudinary bandwidth and transformation usage
-- Faster **LCP** via priority loading and correct dimensions
-- Improved **CLS** via placeholders and sizing
+- **Production:** [Render](https://render.com), `render.yaml` — build runs board manifest generation + production-forced Next build, health check.
+- **Edge:** Cloudflare in front of the site, optional cache purge after revalidation.
+- **Environments:** Indexing flags separate production from preview/dev behavior.
+- **CI:** GitHub Actions — daily security test matrix (Node 22 & 24), scheduled production Strapi connectivity check against strict health.
 
-## Design System & Branding
+### Integrations
 
-I designed and implemented the complete **brand and UI system**:
+| Service | Role |
+|---------|------|
+| **Strapi 5** | CMS, users, orders, inlay art, colors, forms, SEO metadata |
+| **Cloudinary** | Media via Strapi uploads + eager transforms, custom `next/image` loader and width ladder for responsive `srcset` and LQIP blur placeholders |
+| **PostHog** | Product analytics (checkout, referral/promo events), reverse-proxy rewrites in Next config, build-time source map upload |
+| **Brevo** | Transactional email (Strapi), ops failure alerts from Next in production with Redis deduplication |
+| **Google reCAPTCHA** | Bot protection on API-submitting flows |
+| **Redis (e.g. Aiven)** | Rate limits, alert dedup, strict health |
+| **YouTube** | Embedded video blocks with optimized thumbnails |
 
-- Logo and visual identity
-- Accessible color palette and typography
-- Component-driven system using **Tailwind CSS + ShadCN UI**
-- Consistent styling across marketing, education, and commerce
+### Tests
 
-All design work was created in **Affinity** and translated directly into code.
+- **Vitest** + Testing Library + jsdom, `test:ci` with coverage.
+- Broad coverage: API routes (orders, auth, promo, revalidate, health), security suites, pricing/rewards/referral logic, Cloudinary/SEO helpers, and critical UI (forms, cart, navigation).
+- Dedicated `test:security` / `security:full` pipelines aligned with CI workflows.
 
-## Development Workflow
+### AI agentic engineering workflow
 
-- TypeScript-first development
-- Unit and integration testing with **Vitest**
-- Security-first middleware (XSS protection, sanitization)
-- **AI-assisted development using Cursor**, with evolving agent-based workflows
+This project is built and maintained with a **human-in-the-loop agent workflow** (Cursor / Claude), not a runtime LLM in the product.
 
-The workflow has matured alongside the project, balancing rapid iteration with long-term maintainability.
+- **`.cursor/rules`** — Executable specs for domain flows (board selection, referral/promo, Strapi `documentId` relations, WCAG styling, security, testing). Agents inherit stack and product constraints without re-deriving them each session.
+- **Task finishing process** — Require tests, `npm run build`, doc updates, and no security regressions before handoff.
+- **Skills** (e.g. PostHog Next.js App Router) — Multi-step integration playbooks for complex third-party setup.
+- **Ownership split** (documented in `docs/performance-caching.md`): agents implement in the working tree, the human owns git, deploy, secrets, and CDN/Strapi dashboards.
 
-## Launch Timing
+**Product “suggestions”** are **deterministic**: scored forms and branching logic (`skillsFlow`, `suggestion-points`), without a use of generative AI which keeps recommendations auditable and testable.
 
-Taksu Boards spans multiple parallel tracks:
-- Physical product design and testing
-- Platform testing with finalized content
-- Brand materials and content production
-- Business setup in Indonesia
+### Additional technical highlights
 
-The platform will go public once the educational content that supports user decision-making is finalized.
+- **Performance:** Canonical image width ladder, Cloudinary crop-then-scale for heroes/CTAs, cache headers on static JSON manifests, warm-cache and webhook-driven invalidation.
+- **SEO:** Dynamic metadata, JSON-LD, sitemap/robots, launch indexing checklist.
+- **Accessibility:** OKLCH design tokens, 44×44 touch targets, focus rings, reduced-motion-aware motion.
+- **Commerce logic:** IDR pricing helpers, mixed-cart promo validation, reward leftover handling, team/rider referral rules covered by focused unit tests.
+- **UX engineering:** Route-aware navigation veil, dual-strategy scroll locking (iOS vs desktop), URL-synced tabs, guest checkout snapshots with TTL.
